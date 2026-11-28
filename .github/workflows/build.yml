@@ -20,9 +20,6 @@ jobs:
 
       - name: Find and extract project
         run: |
-          echo "Repository files:"
-          find . -maxdepth 4 -type f
-
           ZIP_FILE=$(find . -type f -iname "Mw3eedShogly (1).zip" | head -n 1)
 
           if [ -z "$ZIP_FILE" ]; then
@@ -49,11 +46,39 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Check Android SDK
+      - name: Fix Java compatibility
         run: |
-          echo "Checking Android SDK..."
-          ls -la "$ANDROID_HOME"
-          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses || true
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+
+          project = Path(os.environ["PROJECT_DIR"])
+          files = list(project.glob("app/build.gradle.kts"))
+          files += list(project.glob("app/build.gradle"))
+
+          if not files:
+              raise SystemExit("App Gradle file not found")
+
+          for file in files:
+              content = file.read_text()
+
+              content = content.replace(
+                  "JavaVersion.VERSION_1_8",
+                  "JavaVersion.VERSION_17"
+              )
+              content = content.replace(
+                  "jvmTarget = \"1.8\"",
+                  "jvmTarget = \"17\""
+              )
+              content = content.replace(
+                  "jvmTarget = '1.8'",
+                  "jvmTarget = '17'"
+              )
+
+              file.write_text(content)
+              print("Updated:", file)
+
+          PY
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
