@@ -62,6 +62,13 @@ jobs:
                   tasks.withType(org.gradle.api.tasks.compile.JavaCompile).configureEach {
                       sourceCompatibility = "17"
                       targetCompatibility = "17"
+                      def androidJar = new File(System.getenv("ANDROID_HOME"), "platforms/android-35/android.jar")
+                      if (androidJar.exists()) {
+                          options.bootstrapClasspath = project.files(androidJar)
+                          println("Configured Android boot classpath for " + path + ": " + androidJar)
+                      } else {
+                          throw new GradleException("Android platform android-35 android.jar was not found: " + androidJar)
+                      }
                   }
               }
           }
