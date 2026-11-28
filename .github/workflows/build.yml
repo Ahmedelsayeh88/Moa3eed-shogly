@@ -70,6 +70,10 @@ jobs:
           cd "$PROJECT_DIR"
           echo "Gradle configuration:"
           grep -R -n -E 'compileSdk|targetSdk|minSdk' app/build.gradle* || true
+          echo "SDK path before build: $ANDROID_HOME"
+          printf 'sdk.dir=%s\n' "$ANDROID_HOME" > local.properties
+          test -f "$ANDROID_HOME/platforms/android-35/android.jar"
+          ls -lh "$ANDROID_HOME/platforms/android-35/android.jar"
           gradle --init-script "$RUNNER_TEMP/force-jvm17.gradle" --no-daemon assembleDebug
 
       - name: Upload APK
