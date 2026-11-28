@@ -10,10 +10,6 @@ jobs:
   build:
     runs-on: ubuntu-latest
 
-    env:
-      ANDROID_HOME: /usr/local/lib/android/sdk
-      ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
-
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -21,7 +17,6 @@ jobs:
       - name: Find and extract project
         run: |
           ZIP_FILE=$(find . -type f -iname "Mw3eedShogly (1).zip" | head -n 1)
-
           if [ -z "$ZIP_FILE" ]; then
             echo "Project ZIP not found"
             exit 1
@@ -31,7 +26,6 @@ jobs:
           unzip -q "$ZIP_FILE" -d extracted
 
           SETTINGS_FILE=$(find extracted -type f \( -name settings.gradle.kts -o -name settings.gradle \) | head -n 1)
-
           if [ -z "$SETTINGS_FILE" ]; then
             echo "Gradle project not found"
             exit 1
@@ -45,6 +39,14 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android platforms
+        run: |
+          yes | sdkmanager --licenses
+          sdkmanager "platform-tools" "platforms;android-35" "platforms;android-36" "build-tools;35.0.0" "build-tools;36.0.0"
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
@@ -63,6 +65,8 @@ jobs:
           GRADLE
 
           cd "$PROJECT_DIR"
+          echo "Gradle configuration:"
+          grep -R -n -E 'compileSdk|targetSdk|minSdk' app/build.gradle* || true
           gradle --init-script "$RUNNER_TEMP/force-jvm17.gradle" --no-daemon assembleDebug
 
       - name: Upload APK
