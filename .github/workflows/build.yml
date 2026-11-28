@@ -56,33 +56,15 @@ jobs:
 
       - name: Build APK
         run: |
-          cat > "$RUNNER_TEMP/force-jvm17.gradle" <<'GRADLE'
-          gradle.projectsEvaluated {
-              allprojects {
-                  tasks.withType(org.gradle.api.tasks.compile.JavaCompile).configureEach {
-                      sourceCompatibility = "17"
-                      targetCompatibility = "17"
-                      def androidJar = new File(System.getenv("ANDROID_HOME"), "platforms/android-35/android.jar")
-                      if (androidJar.exists()) {
-                          options.bootstrapClasspath = project.files(androidJar)
-                          println("Configured Android boot classpath for " + path + ": " + androidJar)
-                      } else {
-                          throw new GradleException("Android platform android-35 android.jar was not found: " + androidJar)
-                      }
-                  }
-              }
-          }
-          GRADLE
-
           cd "$PROJECT_DIR"
           echo "Gradle configuration:"
           grep -R -n -E 'compileSdk|targetSdk|minSdk' app/build.gradle* || true
-          echo "SDK path before build: $ANDROID_HOME"
+          echo "SDK path: $ANDROID_HOME"
           printf 'sdk.dir=%s\n' "$ANDROID_HOME" > local.properties
           test -f "$ANDROID_HOME/platforms/android-35/android.jar"
           ls -lh "$ANDROID_HOME/platforms/android-35/android.jar"
           set -o pipefail
-          gradle --init-script "$RUNNER_TEMP/force-jvm17.gradle" --no-daemon --stacktrace --info assembleDebug 2>&1 | tee "$RUNNER_TEMP/build.log"
+          gradle --no-daemon --stacktrace assembleDebug 2>&1 | tee "$RUNNER_TEMP/build.log"
 
       - name: Upload build diagnostics
         if: always()
