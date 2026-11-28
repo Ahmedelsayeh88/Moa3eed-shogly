@@ -46,47 +46,24 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Fix Java compatibility
-        run: |
-          python3 - <<'PY'
-          import os
-          from pathlib import Path
-
-          project = Path(os.environ["PROJECT_DIR"])
-          files = list(project.glob("app/build.gradle.kts"))
-          files += list(project.glob("app/build.gradle"))
-
-          if not files:
-              raise SystemExit("App Gradle file not found")
-
-          for file in files:
-              content = file.read_text()
-
-              content = content.replace(
-                  "JavaVersion.VERSION_1_8",
-                  "JavaVersion.VERSION_17"
-              )
-              content = content.replace(
-                  "jvmTarget = \"1.8\"",
-                  "jvmTarget = \"17\""
-              )
-              content = content.replace(
-                  "jvmTarget = '1.8'",
-                  "jvmTarget = '17'"
-              )
-
-              file.write_text(content)
-              print("Updated:", file)
-
-          PY
-
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
 
       - name: Build APK
         run: |
+          cat > "$RUNNER_TEMP/force-jvm17.gradle" <<'GRADLE'
+          gradle.projectsEvaluated {
+              allprojects {
+                  tasks.withType(org.gradle.api.tasks.compile.JavaCompile).configureEach {
+                      sourceCompatibility = "17"
+                      targetCompatibility = "17"
+                  }
+              }
+          }
+          GRADLE
+
           cd "$PROJECT_DIR"
-          gradle --no-daemon assembleDebug
+          gradle --init-script "$RUNNER_TEMP/force-jvm17.gradle" --no-daemon assembleDebug
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
